@@ -1,0 +1,127 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar: var(--sidebar);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.24 0.02 220);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.02 220);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.24 0.02 220);
+  --primary: oklch(0.42 0.075 205);
+  --primary-foreground: oklch(0.99 0.005 205);
+  --secondary: oklch(0.955 0.012 205);
+  --secondary-foreground: oklch(0.32 0.05 208);
+  --muted: oklch(0.968 0.006 205);
+  --muted-foreground: oklch(0.5 0.02 215);
+  --accent: oklch(0.955 0.012 205);
+  --accent-foreground: oklch(0.32 0.05 208);
+  --destructive: oklch(0.53 0.2 27);
+  --border: oklch(0.915 0.008 210);
+  --input: oklch(0.86 0.012 210);
+  --ring: oklch(0.6 0.08 205);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.978 0.006 205);
+
+  /* Couleur de chaque type de lieu : identique dans l'itinéraire et sur la carte. */
+  --kind-activity: #257de0;
+  --kind-accommodation: #6a4ce2;
+  --kind-restaurant: #c94f12;
+  --kind-attraction: #00806a;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  /* Laisse respirer les ancres sous la barre des jours. */
+  [id^="jour-"] {
+    scroll-margin-top: 4.5rem;
+  }
+}
+
+/* Leaflet : aligne ses textes et ses calques sur le reste de l'app. */
+.leaflet-container {
+  font: inherit;
+  z-index: 0;
+}
+.leaflet-popup-content {
+  margin: 0.875rem 1rem;
+  font-size: 0.875rem;
+}
+.leaflet-container a.map-link {
+  color: var(--primary);
+  font-weight: 500;
+}
+.map-pin {
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 2px solid white;
+  color: white;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 15mm;
+  }
+}

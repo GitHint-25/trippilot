@@ -1,0 +1,276 @@
+// Conventions :
+// - Dates "murales" en texte : "AAAA-MM-JJ", "AAAA-MM-JJTHH:mm" ou "HH:mm".
+//   Un vol à 10:25 reste à 10:25 quel que soit le fuseau du serveur, et le tri
+//   alphabétique est aussi un tri chronologique.
+// - Montants en centièmes (entiers) pour éviter les erreurs d'arrondi.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum ActivityType {
+  BOOKED
+  NOTE
+  RESTAURANT
+  VISIT
+  TRANSPORT
+  FREE
+}
+
+enum ActivityStatus {
+  PLANNED
+  BOOKED
+  DONE
+}
+
+enum TodoStage {
+  BEFORE
+  DURING
+  AFTER
+}
+
+enum TodoStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum ExpenseCategory {
+  LODGING
+  TRANSPORT
+  FOOD
+  ACTIVITIES
+  MISC
+}
+
+enum ShoppingKind {
+  TO_BUY
+  TO_PACK
+}
+
+enum TransportType {
+  TRAIN
+  BUS
+  CAR
+  FERRY
+  OTHER
+}
+
+model Trip {
+  id           String   @id @default(cuid())
+  title        String
+  destinations String // liste séparée par des virgules
+  startDate    String
+  endDate      String
+  notes        String?
+  budgetCents  Int      @default(0)
+  currency     String   @default("EUR")
+  coverUrl     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  participants    Participant[]
+  days            ItineraryDay[]
+  activities      Activity[]
+  todos           TodoItem[]
+  expenses        Expense[]
+  categoryBudgets CategoryBudget[]
+  shoppingItems   ShoppingItem[]
+  flights         Flight[]
+  accommodations  Accommodation[]
+  restaurants     Restaurant[]
+  attractions     Attraction[]
+  transports      TransportSegment[]
+}
+
+model Participant {
+  id       String     @id @default(cuid())
+  tripId   String
+  trip     Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  name     String
+  todos    TodoItem[]
+  expenses Expense[]
+
+  @@unique([tripId, name])
+}
+
+model ItineraryDay {
+  id         String     @id @default(cuid())
+  tripId     String
+  trip       Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  date       String
+  activities Activity[]
+
+  @@unique([tripId, date])
+}
+
+model Activity {
+  id        String         @id @default(cuid())
+  tripId    String
+  trip      Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  dayId     String
+  day       ItineraryDay   @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  position  Int            @default(0)
+  title     String
+  type      ActivityType   @default(VISIT)
+  status    ActivityStatus @default(PLANNED)
+  startTime String?
+  endTime   String?
+  placeName String?
+  address   String?
+  lat       Float?
+  lon       Float?
+  notes     String?
+  costCents Int?
+
+  @@index([tripId])
+  @@index([dayId, position])
+}
+
+model TodoItem {
+  id          String       @id @default(cuid())
+  tripId      String
+  trip        Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  dueDate     String?
+  stage       TodoStage    @default(BEFORE)
+  status      TodoStatus   @default(TODO)
+  assigneeId  String?
+  assignee    Participant? @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+
+  @@index([tripId, stage])
+}
+
+model Expense {
+  id           String          @id @default(cuid())
+  tripId       String
+  trip         Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  date         String
+  amountCents  Int
+  currency     String
+  exchangeRate Float           @default(1) // 1 unité de `currency` = N unités de la devise du voyage
+  category     ExpenseCategory
+  paidById     String?
+  paidBy       Participant?    @relation(fields: [paidById], references: [id], onDelete: SetNull)
+  note         String?
+  tag          String?
+
+  @@index([tripId, date])
+}
+
+model CategoryBudget {
+  id          String          @id @default(cuid())
+  tripId      String
+  trip        Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  category    ExpenseCategory
+  amountCents Int
+
+  @@unique([tripId, category])
+}
+
+model ShoppingItem {
+  id        String       @id @default(cuid())
+  tripId    String
+  trip      Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  label     String
+  quantity  String?
+  kind      ShoppingKind @default(TO_BUY)
+  done      Boolean      @default(false)
+  createdAt DateTime     @default(now())
+
+  @@index([tripId])
+}
+
+model Flight {
+  id               String  @id @default(cuid())
+  tripId           String
+  trip             Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  airline          String
+  number           String?
+  departureAirport String
+  arrivalAirport   String
+  departureAt      String
+  arrivalAt        String?
+  pnr              String?
+  notes            String?
+
+  @@index([tripId, departureAt])
+}
+
+model Accommodation {
+  id         String  @id @default(cuid())
+  tripId     String
+  trip       Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  name       String
+  address    String?
+  lat        Float?
+  lon        Float?
+  checkIn    String
+  checkOut   String
+  priceCents Int?
+  bookingRef String?
+  contact    String?
+  notes      String?
+
+  @@index([tripId, checkIn])
+}
+
+model Restaurant {
+  id            String  @id @default(cuid())
+  tripId        String
+  trip          Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  name          String
+  address       String?
+  lat           Float?
+  lon           Float?
+  favorite      Boolean @default(false)
+  reservationAt String?
+  notes         String?
+
+  @@index([tripId])
+}
+
+model Attraction {
+  id      String  @id @default(cuid())
+  tripId  String
+  trip    Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  name    String
+  address String?
+  lat     Float?
+  lon     Float?
+  done    Boolean @default(false)
+  notes   String?
+
+  @@index([tripId])
+}
+
+model TransportSegment {
+  id          String        @id @default(cuid())
+  tripId      String
+  trip        Trip          @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  type        TransportType @default(TRAIN)
+  origin      String
+  destination String
+  departureAt String?
+  arrivalAt   String?
+  reference   String?
+  notes       String?
+
+  @@index([tripId, departureAt])
+}
+
+/// Cache des recherches Nominatim : une adresse n'est demandée qu'une seule fois.
+model GeocodeCache {
+  query     String   @id
+  found     Boolean
+  lat       Float?
+  lon       Float?
+  createdAt DateTime @default(now())
+}
