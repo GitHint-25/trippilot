@@ -1,5 +1,6 @@
 import { timingSafeEqual, createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { setupProblem } from "@/lib/hosting";
 
 // Barrière d'accès unique : pages, exports et actions serveur passent tous ici.
 // En local, le mot de passe est facultatif. En ligne, l'app refuse de s'ouvrir
@@ -8,15 +9,10 @@ import { NextResponse, type NextRequest } from "next/server";
 const digest = (s: string) => createHash("sha256").update(s).digest();
 
 export function proxy(request: NextRequest) {
+  const problem = setupProblem(process.env);
+  if (problem) return new NextResponse(problem, { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   const expected = process.env.APP_PASSWORD;
-  if (!expected) {
-    return process.env.VERCEL
-      ? new NextResponse("TripPilot : définissez la variable APP_PASSWORD dans les réglages Vercel, puis redéployez.", {
-          status: 503,
-          headers: { "Content-Type": "text/plain; charset=utf-8" },
-        })
-      : NextResponse.next();
-  }
+  if (!expected) return NextResponse.next();
   const [scheme, encoded] = (request.headers.get("authorization") ?? "").split(" ");
   if (scheme === "Basic" && encoded) {
     const credentials = Buffer.from(encoded, "base64").toString("utf8");

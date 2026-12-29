@@ -184,6 +184,12 @@ export async function saveItem(
     const previous = id ? await table(entity).findFirst({ where: { id, tripId } }) : null;
     if (id && !previous) return fail(t.common.notFound);
 
+    if (entity === "participant") {
+      // Contrôle explicite : le code d'erreur d'un doublon varie entre SQLite et une base hébergée.
+      const twin = await db().participant.findFirst({ where: { tripId, name: String(data.name), NOT: { id: id ?? "" } } });
+      if (twin) return fail(t.common.fixErrors, { name: t.errors.duplicateName });
+    }
+
     if ("lat" in data) {
       // Adresse modifiée sans toucher aux coordonnées : les anciennes sont périmées.
       const stale =

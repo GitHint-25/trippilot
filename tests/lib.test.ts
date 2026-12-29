@@ -4,6 +4,7 @@ import { summarize } from "@/lib/budget";
 import { toCsv } from "@/lib/csv";
 import { addDays, dateRange, isDate, isDateTime, tripLength } from "@/lib/dates";
 import { parseEntity } from "@/lib/entities";
+import { setupProblem } from "@/lib/hosting";
 import { moneyInput, parseMoney } from "@/lib/money";
 import { insertIndex, isChronological, sortByTime } from "@/lib/order";
 import { parseTripFile } from "@/lib/trip-file";
@@ -102,5 +103,20 @@ describe("fichier de voyage", () => {
     const outside = parseTripFile(JSON.stringify({ ...base, activity: [{ title: "a", dayId: "2030-01-01", type: "VISIT", status: "PLANNED" }] }));
     expect(outside).toMatchObject({ ok: false, reason: expect.stringContaining("activité n° 1") });
     expect(parseTripFile(JSON.stringify(base)).ok).toBe(true);
+  });
+});
+
+describe("mise en ligne", () => {
+  const db = { TURSO_DATABASE_URL: "libsql://x.turso.io" };
+  it("n'ouvre jamais une base hébergée sans mot de passe", () => {
+    expect(setupProblem(db)).toContain("APP_PASSWORD");
+    expect(setupProblem({ ...db, APP_PASSWORD: "" })).toContain("APP_PASSWORD");
+    expect(setupProblem({ VERCEL: "1" })).toContain("APP_PASSWORD");
+    expect(setupProblem({ ...db, VERCEL: "1", APP_PASSWORD: "x" })).toBeNull();
+  });
+  it("signale une base absente en ligne, et laisse le local tranquille", () => {
+    expect(setupProblem({ VERCEL: "1", APP_PASSWORD: "x" })).toContain("Turso");
+    expect(setupProblem({})).toBeNull();
+    expect(setupProblem({ DATABASE_URL: "file:./dev.db" })).toBeNull();
   });
 });

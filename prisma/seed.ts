@@ -2,6 +2,7 @@ import "dotenv/config";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { Prisma, PrismaClient } from "../src/generated/prisma/client";
 import { addDays, dateRange } from "../src/lib/dates";
+import { databaseUrl } from "../src/lib/hosting";
 
 // Voyage de démonstration. Les dates sont calculées depuis aujourd'hui pour
 // que la démo reste toujours "à venir". Ne touche jamais aux voyages existants.
@@ -9,7 +10,7 @@ import { addDays, dateRange } from "../src/lib/dates";
 const DEMO_ID = "demo-japon";
 const db = new PrismaClient({
   adapter: new PrismaLibSql({
-    url: process.env.DATABASE_URL ?? "file:./dev.db",
+    url: databaseUrl(process.env),
     authToken: process.env.TURSO_AUTH_TOKEN,
   }),
 });

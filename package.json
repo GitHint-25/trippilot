@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "db:deploy": "node scripts/migrate-remote.mjs",
     "db:seed": "prisma db seed",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "build:vercel": "node scripts/migrate-remote.mjs --vercel && next build"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
